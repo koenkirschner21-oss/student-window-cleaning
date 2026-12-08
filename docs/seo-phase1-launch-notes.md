@@ -1,67 +1,83 @@
-# SEO Phase 1 — Verification & December Domain Launch
+# SEO — Domain prep & indexing controls
 
-Companion to the Phase 1 implementation PR. No business-copy decisions are finalized here.
+Companion to Phase 1 SEO and the custom-domain pre-launch safeguards PR.
+Connecting `studentwindowclean.com` is **not** launch authorization.
 
-## How temporary indexing works
+## Indexing matrix (pre-launch default)
 
 | Host | Indexable? | Mechanism |
 | --- | --- | --- |
-| `*.vercel.app` (including `student-window-cleaning.vercel.app`) | **No** | Shared `shouldIndexHostname()` drives both HTML `robots` (`generateMetadata` + request Host) and `X-Robots-Tag` (`src/proxy.ts`). Always noindex on vercel.app — before and after a custom domain is attached. |
-| Configured public host while `site.url` is still a vercel.app URL | **No** | Same shared policy: temporary origin cannot index |
-| Permanent custom domain **after** `site.url` is updated to that HTTPS origin | **Yes** | Request host matches configured public hostname → HTML + header both `index, follow` |
-| Preview deployments | **No** | Existing Vercel SSO + platform `x-robots-tag: noindex`, plus app `*.vercel.app` policy |
+| `student-window-cleaning.vercel.app` | **No** | `*.vercel.app` permanently noindex via `shouldIndexHostname()` |
+| Any Vercel preview (`*.vercel.app`) | **No** | Same app policy + Vercel SSO / platform noindex |
+| `studentwindowclean.com` | **No** until launch | `site.publicIndexingAuthorized === false` (default) |
+| `www.studentwindowclean.com` | **No** until launch | Same flag; 301 → apex; never indexed as a distinct host |
 
-HTML meta and `X-Robots-Tag` intentionally use the **same** helper so they cannot diverge for a given request host.
+HTML `robots` meta and `X-Robots-Tag` use the **same** helper so they cannot diverge for a given request host.
 
-`VERCEL_ENV=production` is **not** used to decide indexing — production can still be the vercel.app host.
+`VERCEL_ENV=production` is **not** used to decide indexing.
+Attaching a custom domain does **not** enable indexing.
 
 `robots.txt` continues to `Allow: /` so crawlers can fetch pages and observe `noindex`.
 
-## Verify on the temporary host (today)
+## Canonical configuration
 
-1. Open https://student-window-cleaning.vercel.app/
-2. View source / Elements:
-   - `<meta name="robots" content="noindex, follow">` (or equivalent)
-   - Homepage `<link rel="canonical" href="https://student-window-cleaning.vercel.app/">`
-   - JSON-LD `LocalBusiness` / `Organization` present; **no** `aggregateRating`
-3. Response headers:
-   ```bash
-   curl -sI https://student-window-cleaning.vercel.app/ | rg -i 'x-robots|HTTP/'
-   ```
-   Expect `x-robots-tag: noindex, follow`
-4. Sitemap must **not** list `/privacy` or `/terms`:
-   ```bash
-   curl -sL https://student-window-cleaning.vercel.app/sitemap.xml
-   ```
-5. robots.txt still allows crawl + points sitemap at `site.url`:
-   ```bash
-   curl -sL https://student-window-cleaning.vercel.app/robots.txt
-   ```
-6. Unknown path returns HTTP 404 with noindex:
-   ```bash
-   curl -sI https://student-window-cleaning.vercel.app/this-page-does-not-exist
-   ```
+| Setting | Value |
+| --- | --- |
+| `site.url` | `https://studentwindowclean.com` (apex canonical) |
+| `site.publicIndexingAuthorized` | `false` (pre-launch) |
+| www strategy | 301 redirect to apex in `src/proxy.ts` |
+| metadataBase / sitemap / OG / JSON-LD | Driven by `site.url` / `absoluteUrl()` |
 
-## Enable the permanent domain safely (December)
+Canonical URLs may already name the permanent domain while robots still say `noindex, follow`. That is intentional pre-launch prep — preferred host is declared without inviting indexing.
 
-1. Attach the custom domain in Vercel (HTTPS, choose apex vs `www` canonical).
-2. Update **one** config value in `src/lib/site.ts`:
+## Verify pre-launch noindex (all four host classes)
+
+With a local production server (`npm run build && npm run start`):
+
+```bash
+for host in \
+  student-window-cleaning.vercel.app \
+  student-window-cleaning-git-preview.vercel.app \
+  studentwindowclean.com \
+  www.studentwindowclean.com
+do
+  echo "=== $host ==="
+  curl -sI -H "Host: $host" http://127.0.0.1:3000/ | rg -i 'HTTP/|x-robots|location'
+done
+```
+
+Expect `x-robots-tag: noindex, follow` on apex/vercel hosts; www should `301` to `https://studentwindowclean.com/` (still non-indexable destination while the flag is false).
+
+Also confirm HTML:
+
+```bash
+curl -s -H "Host: studentwindowclean.com" http://127.0.0.1:3000/ \
+  | rg -i 'name="robots"|rel="canonical"|studentwindowclean'
+```
+
+Expect `noindex, follow` and canonical/OG URLs on `https://studentwindowclean.com`.
+
+## Authorize public indexing (Koen only — do not do this yet)
+
+1. Finish GoDaddy DNS so Vercel shows the domain as valid (apex + www).
+2. Confirm HTTPS on both hosts and www → apex redirect in production.
+3. Flip **one** explicit switch in `src/lib/site.ts`:
    ```ts
-   url: "https://YOUR-PERMANENT-DOMAIN",
+   publicIndexingAuthorized: true,
    ```
-3. Deploy to production.
-4. Confirm custom domain HTML robots = `index, follow` and `X-Robots-Tag: index, follow`.
-5. Confirm `student-window-cleaning.vercel.app` (and any other `*.vercel.app` aliases) still return `noindex, follow`.
-6. Submit the new sitemap in Search Console on the **domain** (or URL-prefix) property for the permanent host.
-7. Add 301 redirects from the former Wix URLs and, if desired, from the vercel.app host to the permanent domain.
-8. Update Google Business Profile + Facebook website fields to the permanent URL.
+4. Deploy to production after approval.
+5. Confirm apex HTML robots = `index, follow` and `X-Robots-Tag: index, follow`.
+6. Confirm `*.vercel.app` aliases still return `noindex, follow`.
+7. Submit sitemap in Search Console for the permanent domain.
+8. Add 301s from former Wix URLs; optionally 301 vercel.app → permanent domain.
+9. Update Google Business Profile + Facebook website fields.
 
-## Outstanding launch decisions (not changed in Phase 1)
+## Outstanding launch decisions
 
 - Cleaning-plan discount amounts (`$50` / `$100`)
 - Gutter-guard product specifications / micro-mesh claims
 - Review rating totals vs GBP live counts
 - Final Privacy / Terms legal copy
 - Production quote email (Resend) configuration
-- Permanent domain name choice
 - Whether to 301 the vercel.app host after launch
+- GoDaddy DNS cutover timing (Vercel currently Invalid Configuration)

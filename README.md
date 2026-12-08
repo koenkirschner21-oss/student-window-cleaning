@@ -8,7 +8,7 @@ The website I built for the student-run exterior cleaning business I started in 
 
 - **A simple route structure.** Next.js App Router separates services, plans, the project gallery and the quote flow. Shared TypeScript data and reusable UI components keep navigation, service details and presentation consistent.
 - **Validate leads on the server.** The [quote route](src/app/api/quote/route.ts) validates incoming requests before handing them to [delivery](src/lib/quote-delivery.ts). A configured production environment can deliver by Resend; local development can write test leads to ignored local storage. Production reports a delivery configuration error rather than claiming a quote was sent.
-- **Separate deployment from indexing.** The temporary Vercel hostname is intentionally `noindex`. One [hostname policy](src/lib/seo.ts) drives both HTML metadata and the [HTTP header](src/proxy.ts). The site also includes sitemap and robots routes, canonical metadata, and LocalBusiness structured data.
+- **Separate deployment from indexing.** Public indexing requires an explicit `site.publicIndexingAuthorized` flag — attaching `studentwindowclean.com` or deploying production does not flip it. `*.vercel.app` stays `noindex` forever. One [hostname policy](src/lib/seo.ts) drives both HTML metadata and the [HTTP header](src/proxy.ts). Canonicals/sitemap/OG use the permanent apex in [site config](src/lib/site.ts).
 - **Show the work, not just the services.** The [project gallery](src/lib/our-work.ts) uses structured project entries and WebP assets to show residential and commercial examples.
 
 ## Run locally

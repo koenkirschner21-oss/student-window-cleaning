@@ -9,11 +9,20 @@ export const site = {
   description:
     "Student-run window and gutter cleaning in Whitby and Durham Region. Request a free virtual quote from Student Window Cleaning.",
   /**
-   * Public origin for canonicals, sitemap, and absolute social URLs.
-   * Pre-launch: temporary Vercel host (always noindex via hostname policy).
-   * At December launch: set to the permanent custom domain HTTPS origin.
+   * Public origin for canonicals, sitemap, OG, and JSON-LD.
+   * Permanent apex: https://studentwindowclean.com (www redirects to apex).
+   * Setting this URL does NOT authorize public indexing — see
+   * `publicIndexingAuthorized`.
    */
-  url: "https://student-window-cleaning.vercel.app",
+  url: "https://studentwindowclean.com",
+  /**
+   * Explicit SEO launch authorization (owner-controlled).
+   * `false` (pre-launch default): noindex, follow on vercel.app, previews,
+   * apex, and www. Connecting a custom domain or deploying production must
+   * never flip this. Set `true` only when Koen authorizes public launch;
+   * `*.vercel.app` remains noindex forever either way.
+   */
+  publicIndexingAuthorized: false,
 } as const;
 
 /** Verified contact details — keep as the single source of truth for the footer. */
