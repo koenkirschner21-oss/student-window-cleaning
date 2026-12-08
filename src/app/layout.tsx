@@ -60,6 +60,16 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [defaultOgImage.url],
     },
     robots: robotsForHostname(host),
+    /**
+     * ChatGPT Business Hub ownership verification only.
+     * Does not authorize public indexing or SEO launch.
+     */
+    verification: {
+      other: {
+        "business-profile-verification":
+          "WBcetT9qp1O1D5-7VC4q-DorKBw8KVcM6lLHE7rZFls",
+      },
+    },
     icons: {
       icon: [
         {
