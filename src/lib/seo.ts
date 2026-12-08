@@ -11,10 +11,11 @@ import {
  * Central SEO helpers for canonical URLs, hostname-aware indexing,
  * Open Graph defaults, and verified JSON-LD (no invented NAP/reviews).
  *
- * Launch note: keep `site.url` as the single public origin. While it points at
- * `*.vercel.app`, nothing is indexable. After the permanent domain is set on
- * `site.url`, only that hostname (and optional www twin) may index; every
- * `*.vercel.app` host stays noindex forever.
+ * Indexing policy (pre-launch safe):
+ * - `site.url` is the permanent public origin (canonicals / sitemap / OG / JSON-LD).
+ * - `site.publicIndexingAuthorized` is the only launch switch (default false).
+ * - Attaching a custom domain or `VERCEL_ENV=production` never enables indexing.
+ * - Any `*.vercel.app` host stays noindex forever.
  */
 
 /** Default social / OG image — authentic branded worker photo (not a group stock). */
@@ -45,22 +46,31 @@ export function getConfiguredPublicHostname(): string {
   return new URL(site.url).hostname.toLowerCase();
 }
 
+/** Strip a leading `www.` for apex/www comparisons. */
+export function stripWwwHostname(hostname: string): string {
+  return hostname.startsWith("www.") ? hostname.slice(4) : hostname;
+}
+
 /**
  * Whether this request host may be indexed.
  * - Any `*.vercel.app` host → never
- * - Configured public host still on vercel.app → never (pre-launch)
- * - Otherwise only the configured public hostname (www-flexible) → yes
+ * - `site.publicIndexingAuthorized !== true` → never (pre-launch default)
+ * - Configured public host still on vercel.app → never
+ * - Otherwise only the configured permanent hostname (www-flexible) → yes
+ *
+ * Does not consult `VERCEL_ENV`. Domain attachment alone cannot enable indexing.
  */
 export function shouldIndexHostname(rawHost: string | null | undefined): boolean {
   const host = normalizeHostname(rawHost);
   if (!host) return false;
   if (host.endsWith(".vercel.app")) return false;
 
+  if (!site.publicIndexingAuthorized) return false;
+
   const publicHost = getConfiguredPublicHostname();
   if (publicHost.endsWith(".vercel.app")) return false;
 
-  const stripWww = (h: string) => (h.startsWith("www.") ? h.slice(4) : h);
-  return stripWww(host) === stripWww(publicHost);
+  return stripWwwHostname(host) === stripWwwHostname(publicHost);
 }
 
 export function robotsForHostname(

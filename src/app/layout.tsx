@@ -29,6 +29,7 @@ const dmSans = DM_Sans({
 /**
  * Robots meta uses the same hostname policy as `src/proxy.ts` X-Robots-Tag
  * (`shouldIndexHostname` / `robotsForHostname`) so HTML and headers stay aligned.
+ * Pre-launch: always noindex until `site.publicIndexingAuthorized` is true.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const headerList = await headers();
